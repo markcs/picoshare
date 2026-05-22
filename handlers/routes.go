@@ -16,6 +16,7 @@ func (s *Server) routes() {
 	authenticatedApis.HandleFunc("/guest-links/{id}", s.guestLinksDelete()).Methods(http.MethodDelete)
 	authenticatedApis.HandleFunc("/guest-links/{id}/enable", s.guestLinksEnableDisable()).Methods(http.MethodPut)
 	authenticatedApis.HandleFunc("/guest-links/{id}/disable", s.guestLinksEnableDisable()).Methods(http.MethodPut)
+	authenticatedApis.HandleFunc("/friendly-links", s.friendlyLinksPost()).Methods(http.MethodPost)
 	authenticatedApis.HandleFunc("/friendly-links/{friendlyName}", s.friendlyLinksDelete()).Methods(http.MethodDelete)
 	authenticatedApis.HandleFunc("/friendly-links/{friendlyName}/enable", s.friendlyLinksEnableDisable()).Methods(http.MethodPut)
 	authenticatedApis.HandleFunc("/friendly-links/{friendlyName}/disable", s.friendlyLinksEnableDisable()).Methods(http.MethodPut)
@@ -57,6 +58,7 @@ func (s *Server) routes() {
 	authenticatedViews.HandleFunc("/guest-links", s.guestLinkIndexGet()).Methods(http.MethodGet)
 	authenticatedViews.HandleFunc("/guest-links/new", s.guestLinksNewGet()).Methods(http.MethodGet)
 	authenticatedViews.HandleFunc("/friendly-links", s.friendlyLinkIndexGet()).Methods(http.MethodGet)
+	authenticatedViews.HandleFunc("/friendly-links/new", s.friendlyLinksNewGet()).Methods(http.MethodGet)
 	authenticatedViews.HandleFunc("/settings", s.settingsGet()).Methods(http.MethodGet)
 
 	views := s.router.PathPrefix("/").Subrouter()

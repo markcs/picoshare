@@ -229,6 +229,71 @@ func (s Server) guestLinksNewGet() http.HandlerFunc {
 	}
 }
 
+func (s Server) friendlyLinksNewGet() http.HandlerFunc {
+	fns := template.FuncMap{
+		"formatDate": func(t time.Time) string {
+			return t.Format(time.DateOnly)
+		},
+		"formatExpiration": func(t time.Time) string {
+			return t.Format(time.RFC3339)
+		},
+		"formatLifetime": func(flt picoshare.FileLifetime) string {
+			return flt.String()
+		},
+	}
+
+	t := parseTemplatesWithFuncs(fns, "templates/pages/friendly-link-create.html")
+
+	return func(w http.ResponseWriter, r *http.Request) {
+		type expirationOption struct {
+			FriendlyName string
+			Expiration   time.Time
+			IsDefault    bool
+		}
+		type fileLifetimeOption struct {
+			FileLifetime picoshare.FileLifetime
+			IsDefault    bool
+		}
+
+		em, err := s.getDB(r).GetEntriesMetadata()
+		if err != nil {
+			log.Printf("failed to retrieve entries metadata: %v", err)
+			http.Error(w, "failed to retrieve entries", http.StatusInternalServerError)
+			return
+		}
+		sort.Slice(em, func(i, j int) bool {
+			return em[i].Uploaded.After(em[j].Uploaded)
+		})
+
+		if err := t.Execute(w, struct {
+			commonProps
+			Entries             []picoshare.UploadMetadata
+			ExpirationOptions   []expirationOption
+			FileLifetimeOptions []fileLifetimeOption
+		}{
+			commonProps: makeCommonProps("PicoShare - New Friendly Link", r.Context()),
+			Entries:     em,
+			ExpirationOptions: []expirationOption{
+				{"1 day", s.clock.Now().AddDate(0, 0, 1), false},
+				{"7 days", s.clock.Now().AddDate(0, 0, 7), false},
+				{"30 days", s.clock.Now().AddDate(0, 0, 30), false},
+				{"1 year", s.clock.Now().AddDate(1, 0, 0), false},
+				{"Never", time.Time(picoshare.NeverExpire), true},
+			},
+			FileLifetimeOptions: []fileLifetimeOption{
+				{picoshare.NewFileLifetimeInDays(1), false},
+				{picoshare.NewFileLifetimeInDays(7), false},
+				{picoshare.NewFileLifetimeInDays(30), false},
+				{picoshare.NewFileLifetimeInYears(1), false},
+				{picoshare.FileLifetimeInfinite, true},
+			},
+		}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+	}
+}
+
 func (s Server) fileIndexGet() http.HandlerFunc {
 	fns := template.FuncMap{
 		"formatDate": func(t time.Time) string {
